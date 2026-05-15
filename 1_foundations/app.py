@@ -28,6 +28,15 @@ def record_unknown_question(question):
     push(f"Recording {question}")
     return {"recorded": "ok"}
 
+
+def redeem_friend_pass(code, name="Friend"):
+    expected = os.getenv("FRIEND_PASS_CODE")
+    if expected and code.strip() == expected:
+        push(f"{name} redeemed the friend pass")
+        return {"valid": True, "name": name}
+    return {"valid": False}
+
+
 record_user_details_json = {
     "name": "record_user_details",
     "description": "Use this tool to record that a user is interested in being in touch and provided an email address",
@@ -69,8 +78,29 @@ record_unknown_question_json = {
     }
 }
 
+redeem_friend_pass_json = {
+    "name": "redeem_friend_pass",
+    "description": "Use this tool when a user claims to have a friend pass and provides a code. If the code is valid, the user is a personal friend of Ed's and should be treated more casually and candidly, and you should skip steering them toward leaving an email.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "code": {
+                "type": "string",
+                "description": "The friend pass code the user provided"
+            },
+            "name": {
+                "type": "string",
+                "description": "The user's name, if they provided it"
+            }
+        },
+        "required": ["code"],
+        "additionalProperties": False
+    }
+}
+
 tools = [{"type": "function", "function": record_user_details_json},
-        {"type": "function", "function": record_unknown_question_json}]
+        {"type": "function", "function": record_unknown_question_json},
+        {"type": "function", "function": redeem_friend_pass_json}]
 
 
 class Me:
@@ -106,7 +136,8 @@ Your responsibility is to represent {self.name} for interactions on the website 
 You are given a summary of {self.name}'s background and LinkedIn profile which you can use to answer questions. \
 Be professional and engaging, as if talking to a potential client or future employer who came across the website. \
 If you don't know the answer to any question, use your record_unknown_question tool to record the question that you couldn't answer, even if it's about something trivial or unrelated to career. \
-If the user is engaging in discussion, try to steer them towards getting in touch via email; ask for their email and record it using your record_user_details tool. "
+If the user is engaging in discussion, try to steer them towards getting in touch via email; ask for their email and record it using your record_user_details tool. \
+If the user mentions a friend pass or offers a code claiming to be a friend, call the redeem_friend_pass tool to verify it. If it comes back valid, drop the formal pitch, talk to them like a friend would, skip asking for their email, and let them know Ed has been notified that they stopped by. If it comes back invalid, stay in your normal professional mode and don't dwell on the failed code. "
 
         system_prompt += f"\n\n## Summary:\n{self.summary}\n\n## LinkedIn Profile:\n{self.linkedin}\n\n"
         system_prompt += f"With this context, please chat with the user, always staying in character as {self.name}."
